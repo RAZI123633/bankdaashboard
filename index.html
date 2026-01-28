@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Banking Dashboard with Users</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0ea639;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h2 { margin-top: 20px; color: #333; }
+    input[type="text"], input[type="number"] {
+      padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; width: 200px;
+    }
+    button {
+      padding: 8px 12px; margin: 5px;
+      border: none; border-radius: 5px;
+      background-color: #4CAF50; color: white; font-weight: bold; cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    button:hover { background-color: #45a049; }
+    #dashboardDiv, #loginDiv {
+      background-color: #ffffff; padding: 20px; margin-top: 20px;
+      border-radius: 8px; box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+      width: 320px; text-align: center;
+    }
+    #history { list-style-type: none; padding-left: 0; text-align: left; max-height: 150px; overflow-y: auto; border-top: 1px solid #ddd; margin-top: 10px; }
+    #history li { padding: 5px 0; border-bottom: 1px solid #eee; }
+    #loginMsg { color: red; font-size: 14px; margin-top: 5px; }
+    span { color: #4CAF50; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h2>Mini Banking Dashboard</h2>
+
+<!-- LOGIN / REGISTRATION SECTION -->
+<div id="loginDiv">
+  <h3>Register / Login</h3>
+  <input type="text" id="username" placeholder="Enter Username">
+  <button id="registerBtn">Register / Login</button>
+  <p id="loginMsg"></p>
+</div>
+
+<!-- DASHBOARD SECTION -->
+<div id="dashboardDiv" style="display:none;">
+  <h3>Welcome, <span id="user"></span></h3>
+  <p>Balance: $<span id="balance">0</span></p>
+
+  <input type="number" id="amount" placeholder="Enter Amount">
+  <button id="depositBtn">Deposit</button>
+  <button id="withdrawBtn">Withdraw</button>
+  <button id="logoutBtn">Logout</button>
+
+  <h4>Transaction History:</h4>
+  <ul id="history"></ul>
+</div>
+
+<script>
+  // -----------------------------
+  // STATE / MULTI USER STORAGE
+  // -----------------------------
+  let users = {}; // Object to store multiple users {username: {balance, transactions[]}}
+  let currentUser = null; // Logged in user
+
+  // -----------------------------
+  // DOM ELEMENTS
+  // -----------------------------
+  const loginDiv = document.getElementById("loginDiv");
+  const dashboardDiv = document.getElementById("dashboardDiv");
+  const usernameInput = document.getElementById("username");
+  const registerBtn = document.getElementById("registerBtn");
+  const loginMsg = document.getElementById("loginMsg");
+  const userSpan = document.getElementById("user");
+  const balanceSpan = document.getElementById("balance");
+  const amountInput = document.getElementById("amount");
+  const depositBtn = document.getElementById("depositBtn");
+  const withdrawBtn = document.getElementById("withdrawBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const historyUl = document.getElementById("history");
+
+  // -----------------------------
+  // REGISTER / LOGIN LOGIC
+  // -----------------------------
+  registerBtn.addEventListener("click", () => {
+    const name = usernameInput.value.trim();
+    if(name === ""){
+      loginMsg.innerText = "Please enter a username!";
+      return;
+    }
+
+    if(!users[name]){
+      // New user registration
+      users[name] = { balance: 0, transactions: [] };
+      loginMsg.innerText = "Registered Successfully!";
+    } else {
+      loginMsg.innerText = "Welcome back!";
+    }
+
+    currentUser = name;
+    usernameInput.value = "";
+    loginDiv.style.display = "none";
+    dashboardDiv.style.display = "block";
+    userSpan.innerText = currentUser;
+
+    updateBalance();
+    renderTransactions();
+  });
+
+  // -----------------------------
+  // DEPOSIT
+  // -----------------------------
+  depositBtn.addEventListener("click", () => {
+    const amount = Number(amountInput.value);
+    if(amount <= 0){ alert("Enter a valid amount!"); return; }
+
+    if(amount > 500) alert("⚠️ Large deposit alert!");
+
+    users[currentUser].balance += amount;
+    const time = new Date().toLocaleString();
+    users[currentUser].transactions.push(`Deposited $${amount} at ${time}`);
+
+    updateBalance();
+    renderTransactions();
+    amountInput.value = "";
+  });
+
+  // -----------------------------
+  // WITHDRAW
+  // -----------------------------
+  withdrawBtn.addEventListener("click", () => {
+    const amount = Number(amountInput.value);
+    if(amount <= 0){ alert("Enter a valid amount!"); return; }
+
+    if(amount > users[currentUser].balance){
+      alert("Insufficient balance!");
+      return;
+    }
+
+    if(amount > 500) alert("⚠️ Large withdrawal alert!");
+
+    users[currentUser].balance -= amount;
+    const time = new Date().toLocaleString();
+    users[currentUser].transactions.push(`Withdrew $${amount} at ${time}`);
+
+    updateBalance();
+    renderTransactions();
+    amountInput.value = "";
+  });
+
+  // -----------------------------
+  // LOGOUT
+  // -----------------------------
+  logoutBtn.addEventListener("click", () => {
+    currentUser = null;
+    dashboardDiv.style.display = "none";
+    loginDiv.style.display = "block";
+    loginMsg.innerText = "";
+    historyUl.innerHTML = "";
+    balanceSpan.innerText = "0";
+  });
+
+  // -----------------------------
+  // UPDATE BALANCE FUNCTION
+  // -----------------------------
+  function updateBalance(){
+    balanceSpan.innerText = users[currentUser].balance;
+  }
+
+  // -----------------------------
+  // RENDER TRANSACTIONS FUNCTION
+  // -----------------------------
+  function renderTransactions(){
+    historyUl.innerHTML = "";
+    users[currentUser].transactions.forEach(tx => {
+      const li = document.createElement("li");
+      li.innerText = tx;
+      historyUl.appendChild(li);
+    });
+  }
+
+</script>
+</body>
+</html>
